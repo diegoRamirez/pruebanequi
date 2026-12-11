@@ -1,6 +1,7 @@
 package com.nequi.miapi.common;
 
 import com.nequi.miapi.franchise.DuplicateFranchiseNameException;
+import com.nequi.miapi.franchise.FranchiseNotFoundException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -16,6 +17,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
 		problem.setTitle("Franchise already exists");
 		problem.setProperty("code", "FRANCHISE_DUPLICATE_NAME");
+		return problem;
+	}
+
+	@ExceptionHandler(FranchiseNotFoundException.class)
+	ProblemDetail franchiseNotFound(FranchiseNotFoundException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+		problem.setTitle("Franchise not found");
+		problem.setProperty("code", "FRANCHISE_NOT_FOUND");
 		return problem;
 	}
 
