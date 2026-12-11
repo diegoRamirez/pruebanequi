@@ -24,4 +24,12 @@ public class BranchService {
 		return new BranchResponse(saved.getId(), saved.getName(), franchise.getId());
 	}
 
+	@Transactional
+	public BranchResponse rename(Long branchId, UpdateBranchNameRequest request) {
+		Branch branch = this.branches.findById(branchId)
+				.orElseThrow(() -> new BranchNotFoundException(branchId));
+		branch.setName(request.name().trim());
+		return new BranchResponse(branch.getId(), branch.getName(), branch.getFranchise().getId());
+	}
+
 }
