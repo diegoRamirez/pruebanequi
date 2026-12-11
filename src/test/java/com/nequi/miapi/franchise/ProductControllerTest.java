@@ -174,6 +174,44 @@ class ProductControllerTest {
 				.andExpect(jsonPath("$.code").value("FRANCHISE_NOT_FOUND"));
 	}
 
+	@Test
+	void renamesProductAndReturns200() throws Exception {
+		Branch branch = newBranch();
+		Product product = this.products.save(new Product("Producto", 5, branch));
+		String newName = "Renombrado " + UUID.randomUUID();
+
+		this.mockMvc.perform(patch("/api/products/{productId}", product.getId())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"name\":\"" + newName + "\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(product.getId()))
+				.andExpect(jsonPath("$.name").value(newName))
+				.andExpect(jsonPath("$.stock").value(5))
+				.andExpect(jsonPath("$.branchId").value(branch.getId()));
+
+		assertEquals(newName, this.products.findById(product.getId()).orElseThrow().getName());
+	}
+
+	@Test
+	void rejectsRenameProductToBlankName() throws Exception {
+		Branch branch = newBranch();
+		Product product = this.products.save(new Product("Producto", 5, branch));
+
+		this.mockMvc.perform(patch("/api/products/{productId}", product.getId())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"name\":\"  \"}"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void returns404WhenRenamingMissingProduct() throws Exception {
+		this.mockMvc.perform(patch("/api/products/{productId}", 9_999_999L)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"name\":\"X\"}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+	}
+
 	private Branch newBranch() {
 		Franchise franchise = this.franchises.save(new Franchise("Franchise " + UUID.randomUUID()));
 		return this.branches.save(new Branch("Branch " + UUID.randomUUID(), franchise));

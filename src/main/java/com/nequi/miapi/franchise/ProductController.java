@@ -36,6 +36,12 @@ public class ProductController {
 		return this.products.topStockProducts(franchiseId);
 	}
 
+	@PatchMapping("/api/products/{productId}")
+	public ProductResponse rename(@PathVariable Long productId,
+			@Valid @RequestBody UpdateProductNameRequest request) {
+		return this.products.rename(productId, request);
+	}
+
 	@PatchMapping("/api/products/{productId}/stock")
 	public ProductResponse updateStock(@PathVariable Long productId,
 			@Valid @RequestBody UpdateStockRequest request) {

@@ -32,6 +32,15 @@ public class ProductService {
 	}
 
 	@Transactional
+	public ProductResponse rename(Long productId, UpdateProductNameRequest request) {
+		Product product = this.products.findById(productId)
+				.orElseThrow(() -> new ProductNotFoundException(productId));
+		product.setName(request.name().trim());
+		return new ProductResponse(product.getId(), product.getName(), product.getStock(),
+				product.getBranch().getId());
+	}
+
+	@Transactional
 	public ProductResponse updateStock(Long productId, UpdateStockRequest request) {
 		Product product = this.products.findById(productId)
 				.orElseThrow(() -> new ProductNotFoundException(productId));
