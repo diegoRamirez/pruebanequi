@@ -1,5 +1,9 @@
 package com.nequi.miapi.franchise;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,9 +14,12 @@ public class ProductService {
 
 	private final BranchRepository branches;
 
-	public ProductService(ProductRepository products, BranchRepository branches) {
+	private final FranchiseRepository franchises;
+
+	public ProductService(ProductRepository products, BranchRepository branches, FranchiseRepository franchises) {
 		this.products = products;
 		this.branches = branches;
+		this.franchises = franchises;
 	}
 
 	@Transactional
@@ -31,6 +38,23 @@ public class ProductService {
 		product.setStock(request.stock());
 		return new ProductResponse(product.getId(), product.getName(), product.getStock(),
 				product.getBranch().getId());
+	}
+
+	@Transactional(readOnly = true)
+	public List<BranchTopProductResponse> topStockProducts(Long franchiseId) {
+		if (!this.franchises.existsById(franchiseId)) {
+			throw new FranchiseNotFoundException(franchiseId);
+		}
+		List<Product> products = this.products
+				.findByBranch_Franchise_IdOrderByBranch_IdAscStockDescIdAsc(franchiseId);
+		Map<Long, Product> topByBranch = new LinkedHashMap<>();
+		for (Product product : products) {
+			topByBranch.putIfAbsent(product.getBranch().getId(), product);
+		}
+		return topByBranch.values().stream()
+				.map(product -> new BranchTopProductResponse(product.getBranch().getId(),
+						product.getBranch().getName(), product.getId(), product.getName(), product.getStock()))
+				.toList();
 	}
 
 	@Transactional

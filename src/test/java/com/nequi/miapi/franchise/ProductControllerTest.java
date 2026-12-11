@@ -9,10 +9,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -133,6 +135,43 @@ class ProductControllerTest {
 						.content("{\"stock\":1}"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+	}
+
+	@Test
+	void returnsTopStockProductPerBranch() throws Exception {
+		Franchise franchise = this.franchises.save(new Franchise("Franchise " + UUID.randomUUID()));
+		Branch branchA = this.branches.save(new Branch("A " + UUID.randomUUID(), franchise));
+		Branch branchB = this.branches.save(new Branch("B " + UUID.randomUUID(), franchise));
+		this.products.save(new Product("A-low", 5, branchA));
+		this.products.save(new Product("A-high", 10, branchA));
+		this.products.save(new Product("B-only", 7, branchB));
+
+		this.mockMvc.perform(get("/api/franchises/{franchiseId}/top-stock-products", franchise.getId()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(2)))
+				.andExpect(jsonPath("$[0].branchId").value(branchA.getId()))
+				.andExpect(jsonPath("$[0].productName").value("A-high"))
+				.andExpect(jsonPath("$[0].stock").value(10))
+				.andExpect(jsonPath("$[1].branchId").value(branchB.getId()))
+				.andExpect(jsonPath("$[1].productName").value("B-only"))
+				.andExpect(jsonPath("$[1].stock").value(7));
+	}
+
+	@Test
+	void returnsEmptyTopStockWhenBranchesHaveNoProducts() throws Exception {
+		Franchise franchise = this.franchises.save(new Franchise("Franchise " + UUID.randomUUID()));
+		this.branches.save(new Branch("Empty " + UUID.randomUUID(), franchise));
+
+		this.mockMvc.perform(get("/api/franchises/{franchiseId}/top-stock-products", franchise.getId()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void returns404WhenTopStockFranchiseDoesNotExist() throws Exception {
+		this.mockMvc.perform(get("/api/franchises/{franchiseId}/top-stock-products", 9_999_999L))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("FRANCHISE_NOT_FOUND"));
 	}
 
 	private Branch newBranch() {
