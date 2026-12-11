@@ -10,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -27,6 +29,9 @@ class ProductControllerTest {
 
 	@Autowired
 	private BranchRepository branches;
+
+	@Autowired
+	private ProductRepository products;
 
 	@Test
 	void createsProductUnderBranchAndReturns201() throws Exception {
@@ -72,6 +77,24 @@ class ProductControllerTest {
 						.content("{\"name\":\"Producto\",\"stock\":10}"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("BRANCH_NOT_FOUND"));
+	}
+
+	@Test
+	void deletesProductAndReturns204() throws Exception {
+		Branch branch = newBranch();
+		Product product = this.products.save(new Product("Producto", 5, branch));
+
+		this.mockMvc.perform(delete("/api/products/{productId}", product.getId()))
+				.andExpect(status().isNoContent());
+
+		assertFalse(this.products.findById(product.getId()).isPresent());
+	}
+
+	@Test
+	void returns404WhenDeletingMissingProduct() throws Exception {
+		this.mockMvc.perform(delete("/api/products/{productId}", 9_999_999L))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
 	}
 
 	private Branch newBranch() {

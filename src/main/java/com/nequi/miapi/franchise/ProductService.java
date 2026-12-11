@@ -24,4 +24,11 @@ public class ProductService {
 		return new ProductResponse(saved.getId(), saved.getName(), saved.getStock(), branch.getId());
 	}
 
+	@Transactional
+	public void delete(Long productId) {
+		Product product = this.products.findById(productId)
+				.orElseThrow(() -> new ProductNotFoundException(productId));
+		this.products.delete(product);
+	}
+
 }
