@@ -25,6 +25,15 @@ public class ProductService {
 	}
 
 	@Transactional
+	public ProductResponse updateStock(Long productId, UpdateStockRequest request) {
+		Product product = this.products.findById(productId)
+				.orElseThrow(() -> new ProductNotFoundException(productId));
+		product.setStock(request.stock());
+		return new ProductResponse(product.getId(), product.getName(), product.getStock(),
+				product.getBranch().getId());
+	}
+
+	@Transactional
 	public void delete(Long productId) {
 		Product product = this.products.findById(productId)
 				.orElseThrow(() -> new ProductNotFoundException(productId));

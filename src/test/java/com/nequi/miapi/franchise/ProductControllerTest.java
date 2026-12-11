@@ -10,8 +10,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -93,6 +95,42 @@ class ProductControllerTest {
 	@Test
 	void returns404WhenDeletingMissingProduct() throws Exception {
 		this.mockMvc.perform(delete("/api/products/{productId}", 9_999_999L))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+	}
+
+	@Test
+	void updatesStockAndReturns200() throws Exception {
+		Branch branch = newBranch();
+		Product product = this.products.save(new Product("Producto", 5, branch));
+
+		this.mockMvc.perform(patch("/api/products/{productId}/stock", product.getId())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"stock\":42}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(product.getId()))
+				.andExpect(jsonPath("$.stock").value(42))
+				.andExpect(jsonPath("$.branchId").value(branch.getId()));
+
+		assertEquals(42, this.products.findById(product.getId()).orElseThrow().getStock());
+	}
+
+	@Test
+	void rejectsNegativeStockOnUpdate() throws Exception {
+		Branch branch = newBranch();
+		Product product = this.products.save(new Product("Producto", 5, branch));
+
+		this.mockMvc.perform(patch("/api/products/{productId}/stock", product.getId())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"stock\":-1}"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void returns404WhenUpdatingMissingProduct() throws Exception {
+		this.mockMvc.perform(patch("/api/products/{productId}/stock", 9_999_999L)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"stock\":1}"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
 	}

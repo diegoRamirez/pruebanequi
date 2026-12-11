@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,6 +27,12 @@ public class ProductController {
 		ProductResponse created = this.products.create(branchId, request);
 		URI location = URI.create("/api/branches/" + branchId + "/products/" + created.id());
 		return ResponseEntity.created(location).body(created);
+	}
+
+	@PatchMapping("/api/products/{productId}/stock")
+	public ProductResponse updateStock(@PathVariable Long productId,
+			@Valid @RequestBody UpdateStockRequest request) {
+		return this.products.updateStock(productId, request);
 	}
 
 	@DeleteMapping("/api/products/{productId}")
