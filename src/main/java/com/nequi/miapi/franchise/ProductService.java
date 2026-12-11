@@ -1,0 +1,27 @@
+package com.nequi.miapi.franchise;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ProductService {
+
+	private final ProductRepository products;
+
+	private final BranchRepository branches;
+
+	public ProductService(ProductRepository products, BranchRepository branches) {
+		this.products = products;
+		this.branches = branches;
+	}
+
+	@Transactional
+	public ProductResponse create(Long branchId, CreateProductRequest request) {
+		Branch branch = this.branches.findById(branchId)
+				.orElseThrow(() -> new BranchNotFoundException(branchId));
+		String name = request.name().trim();
+		Product saved = this.products.save(new Product(name, request.stock(), branch));
+		return new ProductResponse(saved.getId(), saved.getName(), saved.getStock(), branch.getId());
+	}
+
+}
