@@ -22,4 +22,16 @@ public class FranchiseService {
 		return new FranchiseResponse(saved.getId(), saved.getName());
 	}
 
+	@Transactional
+	public FranchiseResponse rename(Long franchiseId, UpdateFranchiseNameRequest request) {
+		Franchise franchise = this.franchises.findById(franchiseId)
+				.orElseThrow(() -> new FranchiseNotFoundException(franchiseId));
+		String name = request.name().trim();
+		if (this.franchises.existsByNameIgnoreCaseAndIdNot(name, franchiseId)) {
+			throw new DuplicateFranchiseNameException(name);
+		}
+		franchise.setName(name);
+		return new FranchiseResponse(franchise.getId(), franchise.getName());
+	}
+
 }

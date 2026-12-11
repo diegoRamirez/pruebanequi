@@ -6,4 +6,6 @@ public interface FranchiseRepository extends JpaRepository<Franchise, Long> {
 
 	boolean existsByNameIgnoreCase(String name);
 
+	boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
 }
